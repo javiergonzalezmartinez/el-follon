@@ -202,7 +202,7 @@
     const record = leerRecord();
     marcador.hidden = true;
     // Escena de fondo para la portada: carretera y Madrid al fondo
-    Escena.ponerEstado({ avance: 0.62, fase: 'ida', cielo: 'amanecer', ritmo: 0.5,
+    Escena.ponerEstado({ avance: 0.82, fase: 'ida', cielo: 'amanecer', ritmo: 0.5,
       suelo: Math.round(window.innerHeight * 0.58) });
     carta.innerHTML = `
       <h1><small>${PORTADA.kicker}</small>${PORTADA.titulo}</h1>
