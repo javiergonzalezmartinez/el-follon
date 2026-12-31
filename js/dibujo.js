@@ -35,13 +35,22 @@ const Escena = (function () {
 
   function ponerEstado(s) { Object.assign(estado, s || {}); }
 
+  /* Que dos coches del mismo carril no se pinten uno encima de otro */
+  function sitioLibre(c) {
+    return coches.every(o => o === c || o.carril !== c.carril || Math.abs(o.d - c.d) > 0.16);
+  }
+
   function bucle(ts) {
     const dt = Math.min((ts - ultimo) / 1000, 0.05); ultimo = ts; t += dt;
     const v = 0.12 + estado.ritmo * 0.5;
     dashes += dt * (0.3 + v);
     for (const c of coches) {
       c.d -= dt * (c.vel + v * 0.5) * 0.4;
-      if (c.d < 0.27) Object.assign(c, nuevoCoche(1.08));
+      if (c.d < 0.27) {
+        Object.assign(c, nuevoCoche(1.08 + Math.random() * 0.12));
+        let intentos = 0;
+        while (!sitioLibre(c) && intentos++ < 8) c.d += 0.07;
+      }
     }
     if (estado.lluvia && Math.random() < 0.8) gotas.push({ x: rnd(0, 1), y: rnd(-0.05, 0.3), l: rnd(7, 18), v: rnd(0.8, 1.3) });
     gotas = gotas.filter(g => { g.y += dt * g.v; return g.y < 1.05; }).slice(-80);
@@ -248,7 +257,7 @@ const Escena = (function () {
     cielo(suelo, horizonte);
     astro(horizonte);
     const a = estado.fase === 'ida' ? estado.avance : 1 - estado.avance;
-    if (a > 0.22) ciudad(horizonte, Math.min(0.9, (a - 0.22) / 0.32));
+    if (a > 0.5) ciudad(horizonte, Math.min(0.9, (a - 0.5) / 0.28));
     colinas(horizonte);
     terreno(horizonte, suelo);
     carretera(horizonte, suelo, cx);
