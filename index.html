@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>El follón · un día más en la A-5</title>
-<meta name="description" content="Roguelike del commute Talavera-Madrid: cada partida es una semana de idas y vueltas por la A-5. Al final te dice cuánta vida llevas perdida en la carretera.">
+<meta name="description" content="Roguelike de ir a trabajar: una semana de idas y vueltas entre Talavera y Madrid por la A-5. Llega a la hora, no te quedes seco y que te dure la paciencia hasta el viernes.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="El follón">
 <meta property="og:description" content="Una semana de A-5. Microdecisiones, camiones, obras y la rotonda de la vergüenza.">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#16202e">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -20 40 40'%3E%3Crect x='-20' y='-20' width='40' height='40' rx='9' fill='%2316202e'/%3E%3Crect x='-16' y='-4' width='32' height='12' rx='3' fill='%23f0b429'/%3E%3Crect x='-4' y='-8' width='14' height='6' rx='2' fill='%23f0b429'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500..800&family=Nunito+Sans:wght@400..800&display=swap">
@@ -19,26 +19,28 @@
 <header id="marcador" hidden>
   <div class="dato" id="d-pac"><small>Paciencia</small><b id="v-pac"></b><i class="barra"><i id="b-pac"></i></i></div>
   <div class="dato" id="d-gas"><small>Gasolina</small><b id="v-gas"></b><i class="barra"><i id="b-gas"></i></i></div>
-  <div class="dato"><small id="v-cuando">Ida · lunes</small><b id="v-reloj">7:00</b></div>
+  <div class="dato" id="d-eur"><small>Cartera</small><b id="v-eur"></b></div>
+  <div class="dato" id="d-reloj"><small id="v-cuando"></small><b id="v-reloj"></b><small id="v-meta"></small></div>
 </header>
-
-<div id="hito" hidden></div>
+<nav id="ruta" hidden aria-label="Ruta y pausa">
+  <div id="linea"><i id="hecho"></i><span class="cabo">Talavera</span><i id="cochecito"></i><span class="cabo">Madrid</span></div>
+  <button id="pausa" aria-label="Pausa y apaños"><i></i><i></i></button>
+</nav>
+<div id="flotantes" aria-hidden="true"></div>
 
 <section id="panel" hidden aria-label="Decisión">
-  <div class="panel-cab"><h2 id="p-tit"></h2><span id="p-sub"></span></div>
-  <p id="p-texto"></p>
-  <div id="p-opciones"></div>
+  <div class="panel-cab"><h2 id="p-tit"></h2><button id="repostar" hidden></button></div>
+  <div id="p-cuerpo"><p id="p-texto"></p><div id="p-opciones"></div></div>
 </section>
 
-<button id="seguir" hidden>Continuar</button>
-
-<div id="telon" class="inicio"><div id="carta" role="dialog" aria-modal="true" aria-labelledby="c-tit"></div></div>
+<div id="telon"><div id="carta" role="dialog" aria-modal="true" aria-labelledby="c-tit" tabindex="-1"></div></div>
 <p id="tostada" role="status" aria-live="polite"></p>
 <noscript>Este juego necesita JavaScript.</noscript>
 
 <script src="js/datos.js"></script>
 <script src="js/motor.js"></script>
 <script src="js/dibujo.js"></script>
+<script src="js/sonido.js"></script>
 <script src="js/juego.js"></script>
 </body>
 </html>
