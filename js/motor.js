@@ -132,17 +132,17 @@ function informe(e) {
   const horasSemana = (e.minutosTotal / 60) * escala;
   const horasAnio = horasSemana * SEMANAS_ANIO;
   const diasAnio = horasAnio / 24;
-  const kmAnio = e.km * SEMANAS_ANIO;
-  const cafesAnio = e.cafes * SEMANAS_ANIO;
-  const eurosAnio = e.litros * PRECIO_LITRO * SEMANAS_ANIO;
+  const kmAnio = e.km * escala * SEMANAS_ANIO;
+  const cafesAnio = e.cafes * escala * SEMANAS_ANIO;
+  const eurosAnio = e.litros * escala * PRECIO_LITRO * SEMANAS_ANIO;
   const rango = RANGOS.find(r => e.paciencia >= r.min) || RANGOS[RANGOS.length - 1];
   return {
     horasSemana: redondear(horasSemana, 1),
     horasAnio: redondear(horasAnio, 0),
     diasAnio: redondear(diasAnio, 1),
-    kmSemana: Math.round(e.km),
+    kmSemana: Math.round(e.km * escala),
     kmAnio: Math.round(kmAnio),
-    cafesSemana: e.cafes,
+    cafesSemana: Math.round(e.cafes * escala),
     cafesAnio: Math.round(cafesAnio),
     eurosAnio: Math.round(eurosAnio),
     diasTarde: e.diasTarde,
