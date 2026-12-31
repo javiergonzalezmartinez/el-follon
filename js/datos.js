@@ -167,7 +167,7 @@ const SITUACIONES = {
     { titulo: 'La llamada de tu madre', texto: 'Manos libres. «¿Has cenado? ¿Vas abrigado? ¿Has llamado a tu tía?». Noventa kilómetros dan para mucho.', opciones: [
       { t: 'Dejar que hable', d: 'Te enteras de tres bodas y una operación de cadera.', e: { min: 5, pac: 5 }, riesgo: 0.25 },
       { t: '«Mamá, que entro en un túnel»', d: 'En la provincia de Toledo. Ella lo sabe.', e: { pac: -4 }, riesgo: 0.3 },
-      { t: 'Desviarte a verla', d: 'Sales con croquetas para una semana.', e: { sal: 40, pac: 13, gas: -1 }, riesgo: 0.05 }
+      { t: 'Desviarte a verla', d: 'Sales con croquetas para una semana.', marca: 'madre', e: { sal: 40, pac: 13, gas: -1 }, riesgo: 0.05 }
     ] },
     { titulo: 'Los párpados', texto: 'La raya discontinua empieza a parecerse a una nana. Bajas la ventanilla. Entra el olor de la fábrica de piensos.', opciones: [
       { t: 'Siesta de quince minutos', d: 'En el área de servicio. Te despierta un camionero, preocupado.', e: { sal: 20, pac: 9 }, riesgo: 0.05 },
@@ -204,14 +204,14 @@ const SUCESOS = [
   { id: 'obras', tipo: 'malo', en: ['a5', 'casa'], dibujo: 'obras', titulo: 'Obras en el kilómetro 78', texto: 'Un carril cortado, conos hasta el infinito y nadie trabajando.', e: { min: 12, pac: -6 } },
   { id: 'chaparron', tipo: 'malo', en: ['madrid', 'salirmadrid'], clima: ['nubes', 'lluvia'], cielo: 'lluvia', titulo: 'Chaparrón en Madrid', texto: 'Cuatro gotas y la ciudad entera se pone a 20 por hora.', e: { min: 10, pac: -4 } },
   { id: 'bolsa', tipo: 'neutro', en: ['a5', 'casa', 'salida'], dibujo: 'bolsa', titulo: 'Movimiento en el arcén', texto: 'Alguien frena en seco porque hay una bolsa de plástico. La bolsa está bien.', e: { min: 5, pac: -2 } },
-  { id: 'rotonda', tipo: 'malo', en: ['salida', 'madrid', 'salirmadrid'], titulo: 'La rotonda de la vergüenza', texto: 'Tres coches parados sin decidirse por la salida. Tú tampoco te decides.', e: { min: 7, pac: -4 } },
+  { id: 'rotonda', tipo: 'malo', en: ['salida', 'madrid', 'salirmadrid'], dibujo: 'rotonda', titulo: 'La rotonda de la vergüenza', texto: 'Tres coches parados sin decidirse por la salida. Tú tampoco te decides.', e: { min: 7, pac: -4 } },
   { id: 'accidente', tipo: 'malo', en: ['a5', 'casa'], dibujo: 'guardia', titulo: 'Un golpe en el otro sentido', texto: 'Solo es chapa, pero todo el mundo mira. El atasco de tu sentido es por mirar el del otro.', e: { min: 15, pac: -8 } },
   { id: 'ave', tipo: 'neutro', titulo: 'El AVE que nunca llega', texto: 'En la radio hablan otra vez del AVE a Talavera. Tú sigues en la A-5.', e: { pac: -6 } },
   { id: 'banco', tipo: 'malo', en: ['a5', 'casa', 'salida'], cielo: 'niebla', clima: ['nubes', 'niebla', 'helada'], titulo: 'Banco de niebla', texto: 'No se ve a diez metros. Antiniebla encendida y a rezar.', e: { min: 9, pac: -5 } },
   { id: 'guardia', tipo: 'neutro', en: ['a5', 'casa'], dibujo: 'guardia', titulo: 'Control en el kilómetro 92', texto: 'Un coche verde en el arcén. Todos frenan a la vez, también los que iban bien. Tú también.', e: { min: 4, pac: -3 } },
   { id: 'libre', tipo: 'bueno', en: ['a5', 'casa'], titulo: 'Ni un coche', texto: 'De repente, seis kilómetros de nada por delante. Un regalo.', e: { min: -7, pac: 6 } },
   { id: 'semaforo', tipo: 'bueno', en: ['madrid', 'salirmadrid'], dibujo: 'semaforo', titulo: 'Todos los semáforos en verde', texto: 'Cruzas Madrid encadenando verdes. No pasa nunca. No se lo cuentes a nadie.', e: { min: -7, pac: 6 } },
-  { id: 'cafe', tipo: 'bueno', en: ['a5', 'casa', 'salida'], titulo: 'Café de máquina decente', texto: 'El de la gasolinera del kilómetro 110 está bueno hoy. Milagro.', e: { pac: 6, cafe: 1 } },
+  { id: 'cafe', tipo: 'bueno', en: ['a5', 'casa', 'salida'], dibujo: 'gasolinera', titulo: 'Café de máquina decente', texto: 'El de la gasolinera del kilómetro 110 está bueno hoy. Milagro.', e: { pac: 6, cafe: 1 } },
   { id: 'audios', tipo: 'neutro', titulo: 'Un audio de once minutos', texto: 'Es sobre su cuñado y una reforma. A velocidad doble sigue siendo largo.', e: { pac: -5 } },
   { id: 'operacion', tipo: 'malo', en: ['oficina', 'salirmadrid', 'casa'], dias: [4], dibujo: 'caravana', titulo: 'Operación salida', texto: 'Es viernes. Medio Madrid va en tu dirección con sombrillas en el techo.', e: { min: 16, pac: -7 } },
   { id: 'atasco', tipo: 'malo', dibujo: 'caravana', titulo: 'Atasco sin motivo', texto: 'Ni obras, ni accidente, ni nada. Simplemente, todos frenan.', e: { min: 11, pac: -6 } },
@@ -219,36 +219,42 @@ const SUCESOS = [
   { id: 'cancion', tipo: 'bueno', titulo: 'Empieza tu canción', texto: 'La ponen justo ahora. La cantas entera, mal.', e: { pac: 8 } },
   { id: 'ciguena', tipo: 'bueno', en: ['salida', 'a5', 'casa'], dibujo: 'ciguena', titulo: 'La cigüeña del poste', texto: 'Ahí sigue, en su nido, con unas vistas que tú no podrías pagar.', e: { pac: 5 } },
   { id: 'gredos', tipo: 'bueno', en: ['salida', 'casa'], clima: ['normal', 'helada', 'partido', 'fiesta'], titulo: 'Gredos nevado', texto: 'Se ve la sierra entera, limpia, como recién puesta. Aflojas un poco.', e: { min: 2, pac: 8 } },
-  { id: 'niño', tipo: 'bueno', en: ['a5', 'casa', 'salirmadrid'], titulo: 'El niño del autobús', texto: 'Te hace el gesto de la bocina. Pitas. Se vuelve loco. Los otros cuarenta, también.', e: { pac: 7 } },
+  { id: 'niño', tipo: 'bueno', en: ['a5', 'casa', 'salirmadrid'], dibujo: 'autobus', titulo: 'El niño del autobús', texto: 'Te hace el gesto de la bocina. Pitas. Se vuelve loco. Los otros cuarenta, también.', e: { pac: 7 } },
   { id: 'moneda', tipo: 'bueno', titulo: 'Diez euros en el abrigo', texto: 'Del invierno pasado. Gracias, tú del pasado.', e: { pac: 4, eur: 10 } },
   { id: 'cancelada', tipo: 'bueno', en: ['a5', 'madrid'], titulo: 'Reunión cancelada', texto: '«Lo vemos por correo». Las cinco palabras más bonitas del idioma son cuatro.', e: { pac: 9 } },
   { id: 'bache', tipo: 'malo', en: ['salida', 'madrid', 'salirmadrid'], titulo: 'El bache', texto: 'Lo conoces. Lo esquivas cada día. Hoy no.', e: { pac: -5, eur: -6 } },
-  { id: 'paloma', tipo: 'malo', titulo: 'Impacto en el parabrisas', texto: 'Una paloma con puntería. Das al limpia. Error: ahora está por todas partes.', e: { min: 2, pac: -5 } },
+  { id: 'paloma', tipo: 'malo', dibujo: 'paloma', titulo: 'Impacto en el parabrisas', texto: 'Una paloma con puntería. Das al limpia. Error: ahora está por todas partes.', e: { min: 2, pac: -5 } },
   { id: 'cita', tipo: 'neutro', en: ['oficina', 'salirmadrid', 'casa'], titulo: 'La ITV', texto: 'Ves la pegatina en el espejo. Caduca esta semana. La próxima cita es en mayo.', e: { pac: -5 } },
   { id: 'capo', tipo: 'malo', en: ['salida', 'a5'], titulo: 'El café, en el pantalón', texto: 'Un frenazo suave. Suficiente. Hoy presentas resultados con una mancha con forma de Portugal.', e: { pac: -7 } },
   { id: 'zumbido', tipo: 'neutro', titulo: 'Un ruidito', texto: 'Algo vibra en el salpicadero. Pones la mano y para. Quitas la mano y vuelve.', e: { pac: -4 } },
   { id: 'patinete', tipo: 'malo', en: ['madrid', 'salirmadrid'], dibujo: 'patinete', titulo: 'Un patinete por la izquierda', texto: 'Y otro por la derecha. Llevan traje los dos.', e: { min: 3, pac: -4 } },
-  { id: 'mudanza', tipo: 'malo', en: ['madrid', 'salirmadrid'], titulo: 'Mudanza en doble fila', texto: 'Un piano baja por la fachada. Es precioso y tarda trece minutos.', e: { min: 13, pac: -3 } },
+  { id: 'mudanza', tipo: 'malo', en: ['madrid', 'salirmadrid'], dibujo: 'piano', titulo: 'Mudanza en doble fila', texto: 'Un piano baja por la fachada. Es precioso y tarda trece minutos.', e: { min: 13, pac: -3 } },
   { id: 'colchon', tipo: 'malo', en: ['a5', 'casa'], dibujo: 'colchon', titulo: 'Un colchón en el carril', texto: 'Matrimonio, casi nuevo. Dos coches más adelante, una baca vacía y un señor muy serio.', e: { min: 8, pac: -3 } },
+  // Los que vuelven: solo salen si antes hiciste algo (`si`)
+  { id: 'favor', tipo: 'bueno', si: 'vecino', peso: 7, en: ['salida', 'a5', 'casa'], titulo: 'El vecino devuelve el favor', texto: 'El del capó abierto te para en la gasolinera y te llena medio depósito. «Lo del otro día no se me olvida».', e: { pac: 7, gas: 12 } },
+  { id: 'copiloto', tipo: 'bueno', si: 'perro', peso: 7, dibujo: 'autobus', titulo: 'El copiloto saca la cabeza', texto: 'Tu perro nuevo va con las orejas al viento. Un autobús entero le saluda. Él también a ellos.', e: { pac: 10 } },
+  { id: 'paso', tipo: 'bueno', si: 'tractor', peso: 7, en: ['salida', 'casa', 'a5'], dibujo: 'tractor', titulo: 'El del tractor te reconoce', texto: 'Se echa a un lado, para a los demás con la mano y te da paso. Como un ministro.', e: { min: -8, pac: 6 } },
+  { id: 'rencor', tipo: 'malo', si: 'ascensor', peso: 7, en: ['salida'], titulo: 'El vecino del ascensor', texto: 'El que dejaste tirado ha aparcado pegado a tu puerta. Entras por el maletero. Te mira desde el balcón.', e: { sal: 6, pac: -6 } },
+  { id: 'croqueta', tipo: 'bueno', si: 'madre', peso: 7, en: ['madrid', 'oficina', 'a5'], titulo: 'Las croquetas de tu madre', texto: 'Quedaban tres en la guantera, en papel de plata. Aún crujen. Nadie se explica cómo.', e: { pac: 9 } },
   // Los que preguntan
-  { id: 'pinchazo', tipo: 'malo', en: ['salida', 'a5', 'casa'], titulo: 'Pinchazo', texto: 'Un golpe seco y el volante tira a la derecha. Estás en el arcén, con el chaleco puesto y una duda.', opciones: [
+  { id: 'pinchazo', tipo: 'malo', en: ['salida', 'a5', 'casa'], dibujo: 'triangulo', titulo: 'Pinchazo', texto: 'Un golpe seco y el volante tira a la derecha. Estás en el arcén, con el chaleco puesto y una duda.', opciones: [
     { t: 'Cambiar la rueda tú', d: 'Viste un vídeo una vez.', p: 0.6, bien: { texto: 'Veinte minutos y grasa hasta los codos. Te sientes invencible.', e: { min: 18, pac: 2 } }, mal: { texto: 'La rueda de repuesto también está pinchada. Lleva así desde 2015.', e: { min: 38, pac: -10 } } },
     { t: 'Llamar a la grúa', d: 'Para eso pagas el seguro.', e: { min: 28, pac: -4 } },
     { t: 'Espray reparador', d: 'Cuesta dinero y arregla casi todo.', e: { min: 9, pac: -3, eur: -12 } }
   ] },
-  { id: 'gasolinera', tipo: 'neutro', en: ['a5', 'casa'], titulo: 'Gasolina de oferta', texto: 'Una gasolinera sin nadie y con un cartel escrito a mano: a 1,29. La cola llega al carril de deceleración.', opciones: [
+  { id: 'gasolinera', tipo: 'neutro', en: ['a5', 'casa'], dibujo: 'gasolinera', titulo: 'Gasolina de oferta', texto: 'Una gasolinera sin nadie y con un cartel escrito a mano: a 1,29. La cola llega al carril de deceleración.', opciones: [
     { t: 'Hacer cola y llenar', d: 'Quince litros a precio de otra época.', e: { sal: 12, pac: -2, eur: -19, gas: 15 } },
     { t: 'Echar solo cinco', d: 'Los justos. La cola, la misma.', e: { sal: 9, pac: -1, eur: -6, gas: 5 } },
     { t: 'Seguir', d: 'Mañana ya no estará a ese precio.', e: { pac: -2 } }
   ] },
   { id: 'tractor', tipo: 'malo', en: ['salida', 'casa'], dibujo: 'tractor', titulo: 'Un tractor en la vía de servicio', texto: 'A 25 por hora, con once coches detrás. El conductor te saluda. Te conoce.', opciones: [
-    { t: 'Esperar detrás', d: 'Huele a campo. A mucho campo.', e: { min: 10, pac: -4 } },
+    { t: 'Esperar detrás', d: 'Huele a campo. A mucho campo.', marca: 'tractor', e: { min: 10, pac: -4 } },
     { t: 'Adelantar en la recta', d: 'La recta es corta. Tu coche, también.', p: 0.65, bien: { texto: 'Limpio. El del tractor levanta el pulgar.', e: { min: 1, pac: 4 } }, mal: { texto: 'Venía otro tractor. Vuelves a tu sitio, ahora detrás de los dos.', e: { min: 15, pac: -7 } } }
   ] },
-  { id: 'autoestop', tipo: 'neutro', en: ['a5', 'casa', 'salirmadrid'], titulo: 'Un vecino tirado', texto: 'En el área de servicio reconoces a uno del barrio con el capó abierto y cara de martes.', opciones: [
-    { t: 'Llevarle', d: 'Hablará del coche. De todos sus coches.', e: { min: 9, pac: 5, eur: 5 } },
-    { t: 'Dejarle las pinzas', d: 'Las recuperarás. En otra vida.', e: { min: 5, pac: 2 } },
-    { t: 'Mirar al frente', d: 'Te ha visto. Coincidiréis en el ascensor.', e: { pac: -6 } }
+  { id: 'autoestop', tipo: 'neutro', en: ['a5', 'casa', 'salirmadrid'], dibujo: 'averia', titulo: 'Un vecino tirado', texto: 'En el área de servicio reconoces a uno del barrio con el capó abierto y cara de martes.', opciones: [
+    { t: 'Llevarle', d: 'Hablará del coche. De todos sus coches.', marca: 'vecino', e: { min: 9, pac: 5, eur: 5 } },
+    { t: 'Dejarle las pinzas', d: 'Las recuperarás. En otra vida.', marca: 'vecino', e: { min: 5, pac: 2 } },
+    { t: 'Mirar al frente', d: 'Te ha visto. Coincidiréis en el ascensor.', marca: 'ascensor', e: { pac: -6 } }
   ] },
   { id: 'ovejas', tipo: 'neutro', en: ['salida', 'casa'], dibujo: 'ovejas', titulo: 'Cañada real', texto: 'Trescientas ovejas cruzan la vía de servicio con toda la razón histórica del mundo.', opciones: [
     { t: 'Apagar el motor y mirar', d: 'Ellas no tienen prisa. Se pega.', e: { min: 11, pac: 8 } },
@@ -272,7 +278,7 @@ const SUCESOS = [
     { t: 'No jugar', d: 'Si toca, no vuelvas por aquí.', e: { pac: -2 } }
   ] },
   { id: 'perro', tipo: 'neutro', en: ['salida', 'casa'], dibujo: 'perro', titulo: 'Un perro en el arcén', texto: 'Pequeño, sin collar y con cara de haber salido a por tabaco. Los coches pasan demasiado cerca.', opciones: [
-    { t: 'Parar y recogerle', d: 'Pones los intermitentes y el corazón.', e: { sal: 16, pac: 12 } },
+    { t: 'Parar y recogerle', d: 'Pones los intermitentes y el corazón.', marca: 'perro', e: { sal: 16, pac: 12 } },
     { t: 'Avisar al 112', d: 'Se quedan con el kilómetro y mandan a alguien.', e: { min: 3, pac: 2 } }
   ] },
   { id: 'jefe', tipo: 'neutro', en: ['casa', 'salirmadrid'], titulo: 'Llamada de tu jefe', texto: 'Las 19:10. El nombre en la pantalla del coche, a tamaño cine.', opciones: [
@@ -283,6 +289,18 @@ const SUCESOS = [
     { t: 'Taxi al depósito y pagar', d: 'Rápido y doloroso.', e: { sal: 18, pac: -5, eur: -30 } },
     { t: 'Reclamar en ventanilla', d: 'Falta un papel. Siempre falta un papel.', p: 0.35, bien: { texto: 'La señal estaba tapada por un árbol. Te lo devuelven gratis.', e: { sal: 30, pac: 8 } }, mal: { texto: 'Pagas igual, pero una hora después.', e: { sal: 50, pac: -9, eur: -30 } } }
   ] }
+];
+
+/* Encargos: cada día te toca uno. `corto` es lo que se ve en el marcador; la condición vive en motor.js.
+   El premio se cobra al llegar a casa. */
+const ENCARGOS = [
+  { id: 'obra', t: 'La función del cole', d: 'Llega a casa antes de las 19:50. Hace de árbol.', corto: 'antes de 19:50', pac: 10, eur: 0, bien: 'Llegas justo cuando sale el árbol. Lo borda.', mal: 'Te lo cuentan en vídeo. El árbol pregunta por ti.' },
+  { id: 'central', t: 'Vienen los de la central', d: 'Ficha antes de las 8:45, con cara de llevar un rato.', corto: 'fichar 8:45', pac: 4, eur: 15, bien: 'Te ven sentado al llegar. Hay un plus.', mal: 'Entraste a la vez que ellos, en el mismo ascensor.' },
+  { id: 'ahorro', t: 'Reto: cero euros', d: 'No gastes nada en todo el día. Repostar también cuenta.', corto: 'sin gastar', pac: 9, eur: 0, bien: 'Ni un euro. Se lo cuentas a todo el mundo.', mal: 'Has caído. Mañana dirás que era una inversión.' },
+  { id: 'suegros', t: 'Cenan los suegros', d: 'Llega a casa después de las 20:15, por lo que sea.', corto: 'después de 20:15', pac: 12, eur: 0, bien: 'Ya se iban. Qué pena, con las ganas que tenías.', mal: 'Has llegado a los entremeses. Y al álbum de fotos.' },
+  { id: 'cata', t: 'Cata de cafés', d: 'Tómate un café en la carretera. Le has prometido un informe a un colega.', corto: 'tomar un café', pac: 8, eur: 5, bien: 'Notas de cartón, retrogusto a máquina. Un siete.', mal: 'Sin café no hay informe. Ni hay nada.' },
+  { id: 'calma', t: 'Consejo del médico', d: 'Acaba el día con no más de 15 de paciencia menos que por la mañana.', corto: 'con calma', pac: 8, eur: 0, bien: 'La tensión, de libro. El médico no se lo cree.', mal: 'Te ha subido la tensión hasta el reloj.' },
+  { id: 'pan', t: 'Hay que traer pan', d: 'La panadería cierra a las 20:20. Llega antes.', corto: 'antes de 20:20', pac: 7, eur: 0, bien: 'La última barra. Llega a casa sin una punta.', mal: 'Cerrado. Cenáis con pan de molde y silencio.' }
 ];
 
 /* Apaños: al terminar el día eliges uno de tres y te lo quedas toda la semana. */
@@ -332,6 +350,8 @@ const MEDALLAS = [
   { id: 'cena', icono: '🍲', t: 'Cena caliente', d: 'Llega a casa antes de las 19:45 tres días.' },
   { id: 'perro', icono: '🐕', t: 'Copiloto nuevo', d: 'Recoge al perro del arcén.' },
   { id: 'milagro', icono: '📿', t: 'Milagro en la A-5', d: 'Termina la semana después de que te salve San Cristóbal.' },
+  { id: 'volante', icono: '🏎️', t: 'Manos de seda', d: 'Conduce ocho tramos con tres frenazos o menos en total.' },
+  { id: 'recados', icono: '🧺', t: 'Persona de fiar', d: 'Cumple cuatro encargos en una semana.' },
   { id: 'diaria', icono: '📅', t: 'La semana del día', d: 'Termina la semana del día.' },
   { id: 'veterano', icono: '🛣️', t: 'Abono transporte', d: 'Juega diez semanas.' }
 ];
@@ -370,6 +390,8 @@ const REGLAS = [
   '<b>Paciencia.</b> Si llega a cero, se acabó la semana.',
   '<b>Reloj.</b> Hay que fichar a las 9:00. Y cuanto antes llegues a casa, mejor descansas.',
   '<b>Gasolina y dinero.</b> El depósito no llega al viernes. Reposta cuando te convenga: cuesta euros y 8 minutos.',
+  '<b>Conducir.</b> En la A-5 llevas tú el volante: toca para cambiar de carril y no te comas a nadie.',
+  '<b>Encargos.</b> Cada día tienes uno. Si lo cumples, premio al llegar a casa.',
   '<b>Cansancio.</b> Según avanza la semana, todo cuesta más paciencia.',
   '<b>Apaños.</b> Cada noche eliges uno de tres y te dura toda la semana.'
 ];

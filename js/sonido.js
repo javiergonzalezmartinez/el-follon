@@ -22,6 +22,7 @@ const Sonido = (function () {
   }
   const TOQUES = {
     toque: () => nota(420, 0, 0.07, 'triangle', 0.16),
+    carril: () => nota(180, 0, 0.09, 'sine', 0.12),
     bueno: () => [523, 659, 784].forEach((f, i) => nota(f, i * 0.08, 0.22, 'triangle', 0.17)),
     malo: () => { for (const c of [0, 0.19]) for (const f of [349, 440]) nota(f, c, 0.16, 'sawtooth', 0.07); },
     neutro: () => { nota(392, 0, 0.14, 'triangle', 0.14); nota(330, 0.11, 0.2, 'triangle', 0.14); },

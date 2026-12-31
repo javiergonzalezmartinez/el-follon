@@ -10,7 +10,7 @@
   let estado = null, bloqueado = false, saltar = null;
 
   /* ---------- guardado ---------- */
-  function leer(clave, defecto) { try { return JSON.parse(localStorage.getItem('follon.' + clave)) || defecto; } catch (e) { return defecto; } }
+  function leer(clave, defecto) { try { const v = JSON.parse(localStorage.getItem('follon.' + clave)); return v === null ? defecto : v; } catch (e) { return defecto; } }
   function guardar(clave, v) { try { v === null ? localStorage.removeItem('follon.' + clave) : localStorage.setItem('follon.' + clave, JSON.stringify(v)); } catch (e) { /* sin almacenamiento, da igual */ } }
   const album = Object.assign({ medallas: [], sucesos: [], semanas: 0, record: 0, coche: 'utilitario', diarias: {} }, leer('album', {}));
   function partidaGuardada() {
@@ -22,15 +22,16 @@
 
   /* ---------- textos ---------- */
   const num = (n, d) => Number(n).toLocaleString('es-ES', { maximumFractionDigits: d || 0, useGrouping: 'always' });
+  const minus = t => t[0].toLowerCase() + t.slice(1);
   const signo = (n, d) => (n > 0 ? '+' : '−') + num(Math.abs(n), d);
-  function fichas(r, conGasolina) {
+  function fichas(r) {
     const l = [];
     const f = (v, txt, bueno) => l.push(`<i class="${bueno ? 'bueno' : 'malo'}">${txt}</i>`);
-    if (r.sal) f(r.sal, r.sal < 0 ? `sales ${-r.sal} min antes` : `${signo(r.sal)} min parado`, r.sal < 0);
+    if (r.sal) f(r.sal, r.sal < 0 ? `sales ${-r.sal} min antes` : `${signo(r.sal)} min`, r.sal < 0);
     if (r.min) f(r.min, signo(r.min) + ' min', r.min < 0);
     if (r.pac) f(r.pac, signo(r.pac) + ' paciencia', r.pac > 0);
     if (r.eur) f(r.eur, signo(r.eur, 2) + ' €', r.eur > 0);
-    if (r.gas && conGasolina !== false) l.push(`<i class="${r.gas > 0 ? 'bueno' : 'neutro'}">${signo(r.gas, 1)} L</i>`);
+    if (r.gas) l.push(`<i class="${r.gas > 0 ? 'bueno' : 'malo'}">${signo(r.gas, 1)} L</i>`);
     if (r.cafe) l.push(`<i class="neutro">${r.cafe > 1 ? r.cafe + ' cafés' : 'café'}</i>`);
     return l.join('') || '<i class="neutro">sin consecuencias, de momento</i>';
   }
@@ -41,8 +42,8 @@
     clearTimeout(tostadaTimer); tostadaTimer = setTimeout(() => tostada.classList.remove('on'), 2800);
   }
   /* Numeritos que suben sobre la carretera */
-  function flotar(r) {
-    const l = [];
+  function flotar(r, titulo) {
+    const l = titulo ? [[titulo, r.pac >= 0 && r.min <= 0]] : [];
     if (r.pac) l.push([signo(r.pac) + ' paciencia', r.pac > 0]);
     if (r.min + r.sal) l.push([signo(r.min + r.sal) + ' min', r.min + r.sal < 0]);
     if (r.eur) l.push([signo(r.eur, 2) + ' €', r.eur > 0]);
@@ -66,7 +67,7 @@
     const limite = Motor.LIMITE_IDA + Motor.modificadores(estado).margen, ida = estado.fase === 'ida';
     $('#d-reloj').classList.toggle('mal', ida && estado.reloj > limite);
     $('#v-cuando').textContent = DIAS[estado.dia]; $('#v-reloj').textContent = Motor.hora(estado);
-    $('#v-meta').textContent = ida ? 'fichas a las ' + Motor.minutosAHora(limite) : 'camino de casa';
+    $('#v-meta').textContent = ida ? 'fichas a las ' + Motor.minutosAHora(limite) : ['obra', 'suegros', 'pan'].includes(Motor.encargoDe(estado).id) ? Motor.encargoDe(estado).corto : 'camino de casa';
     marcador.hidden = ruta.hidden = false;
   }
   function moverCochecito(a) {
@@ -84,7 +85,8 @@
     const c = Motor.climaDe(estado), coche = Motor.cocheDe(estado);
     Escena.ponerEstado(Object.assign({
       portada: false, fase: estado.fase, avance: AVANCE[estado.fase][estado.tramo], cielo: c.cielo, nieve: !!c.nieve, momento: momentoDia(),
-      ritmo: Motor.idTramo(estado) === 'oficina' || (estado.tramo === 0 && estado.fase === 'ida') ? 0.12 : 0.55, suceso: null, color: coche.color,
+      ritmo: ['salida', 'oficina'].includes(Motor.idTramo(estado)) ? 0 : 0.5, perro: estado.marcas.includes('perro'),
+      via: ['a5', 'casa'].includes(Motor.idTramo(estado)) ? 'autovia' : 'calle', suceso: null, color: coche.color,
       paciencia: estado.paciencia, gasolina: estado.gasolina / coche.deposito, hora: Motor.hora(estado),
       apanos: estado.apanos.map(id => APANOS.find(a => a.id === id).icono)
     }, o || {}));
@@ -107,10 +109,11 @@
 
   function mostrarTramo() {
     bloqueado = false; guardar('partida', estado);
-    const tr = Motor.tramoActual(estado), c = Motor.climaDe(estado), afecta = c.e[Motor.idTramo(estado)] && !Motor.modificadores(estado).sinClima;
-    abrirPanel(tr.titulo, tr.texto, '', (c.id !== 'normal' && (afecta || (estado.tramo === 0 && estado.fase === 'ida'))) ? `<span class="parte"><b>${c.titulo}.</b> ${c.texto}</span>` : '');
+    Escena.parar();
+    const tr = Motor.tramoActual(estado), en = Motor.encargoDe(estado), primero = estado.tramo === 0 && estado.fase === 'ida', c = Motor.climaDe(estado), afecta = c.e[Motor.idTramo(estado)] && !Motor.modificadores(estado).sinClima;
+    abrirPanel(tr.titulo, tr.texto, '', (c.id !== 'normal' && (afecta || primero) ? `<span class="parte"><b>${c.titulo}.</b> ${c.texto}</span>` : '') + (primero ? `<span class="parte encargo"><b>Encargo: ${minus(en.t)}.</b> ${en.d}</span>` : ''));
     tr.opciones.forEach((op, i) => {
-      const r = Motor.efectoOpcion(estado, i), puede = Motor.puedePagar(estado, r);
+      const r = Object.assign(Motor.efectoOpcion(estado, i), { gas: op.e.gas || 0 }), puede = Motor.puedePagar(estado, r);
       boton(`<b>${op.t}</b><span>${puede ? op.d : 'No te llega el dinero.'}</span><em>${fichas(r)}${op.riesgo >= 0.45 ? '<i class="riesgo">arriesgado</i>' : ''}</em>`, () => jugar(i), '', !puede);
     });
     pintarRepostar(); pintarMarcador(); escena();
@@ -119,7 +122,7 @@
     const p = Motor.parada(estado);
     bRepostar.hidden = !p.puede;
     bRepostar.classList.toggle('urge', estado.gasolina < 9);
-    bRepostar.innerHTML = `<b>Repostar ${p.litros} L</b><small>${num(p.coste)} € y ${p.min} min</small>`;
+    bRepostar.innerHTML = `<b>Repostar</b><small>${p.litros} L, ${num(p.coste)} €, ${p.min} min</small>`;
   }
   bRepostar.addEventListener('click', () => {
     if (bloqueado || bRepostar.hidden) return;
@@ -132,9 +135,36 @@
     const fin = () => { if (hecho) return; hecho = true; saltar = null; flotantes.innerHTML = ''; luego(); };
     if (quieto) { fin(); return; }
     panel.classList.add('fuera'); bRepostar.hidden = true; flotar(r);
-    escena({ ritmo: 1.7, avance: AVANCE[estado.fase][estado.tramo + 1] });
+    escena(Object.assign({ ritmo: Motor.KM_TRAMO[estado.fase][estado.tramo] ? 1.2 : 0.5, avance: AVANCE[estado.fase][estado.tramo + 1] }, Motor.idTramo(estado) === 'salida' ? { via: 'autovia' } : {}));
     saltar = fin; setTimeout(fin, 1250);
   }
+
+  /* Los tramos largos los conduces tú */
+  let aMano = leer('volante', true) && !quieto;
+  function alVolante(r, avisosAntes, luego) {
+    if (!aMano || !Motor.seConduce(estado) || estado.paciencia <= 0) { viajar(r, () => luego(avisosAntes)); return; }
+    const v = $('#volante'), aviso = $('#v-aviso'), dura = 9;
+    const primera = !album.conduce;
+    panel.classList.add('fuera'); bRepostar.hidden = true; flotar(r);
+    ruta.style.setProperty('--viaje', dura + 's');
+    escena({ ritmo: 1.1, avance: AVANCE[estado.fase][estado.tramo + 1], suceso: null });
+    v.hidden = false; conduciendo = true; Sonido.rodar(1.4, Motor.climaDe(estado).cielo === 'lluvia');
+    aviso.innerHTML = '<b>Toca para cambiar de carril</b>' + (primera ? 'Si te comes al de delante, frenazo.' : '');
+    setTimeout(() => { flotantes.innerHTML = ''; }, 1300);
+    const quitar = setTimeout(() => { aviso.innerHTML = ''; }, primera ? 3600 : 1900);
+    const fin = n => {
+      clearTimeout(quitar); conduciendo = false; Escena.parar(); v.hidden = true; ruta.style.removeProperty('--viaje'); album.conduce = true; guardar('album', album);
+      if (n === null) { flotantes.innerHTML = ''; luego(avisosAntes); return; }
+      const x = Motor.conducir(estado, n); estado = x.estado; pintarMarcador();
+      Sonido.tocar(n ? 'toque' : 'bueno'); flotar(x.r, n === 0 ? 'Conducción limpia' : n === 1 ? 'Un frenazo' : n + ' frenazos');
+      let ya = false; const sigue = () => { if (ya) return; ya = true; saltar = null; flotantes.innerHTML = ''; luego(avisosAntes.concat(x.avisos)); };
+      saltar = sigue; setTimeout(sigue, 1400);
+    };
+    $('#v-saltar').onclick = ev => { ev.stopPropagation(); fin(null); };
+    Escena.conducir({ dura, hueco: 12 - estado.dia * 0.8, alAcabar: fin, alFrenar: n => { Sonido.tocar('malo'); aviso.innerHTML = '<b class="malo">' + ['¡Frenazo!', '¡Que te lo comes!', '¡Pero mira!', '¡Otro!'][Math.min(3, n - 1)] + '</b>'; setTimeout(() => { aviso.innerHTML = ''; }, 800); } });
+  }
+  let conduciendo = false;
+  $('#volante').addEventListener('pointerdown', ev => { if (ev.target.id !== 'v-saltar') { Escena.cambiarCarril(); Sonido.tocar('carril'); } });
   $('#viaje').addEventListener('pointerdown', () => { if (saltar) saltar(); });
 
   function jugar(i) {
@@ -142,12 +172,12 @@
     const x = Motor.elegir(estado, i);
     if (!x.r) return;
     bloqueado = true; estado = x.estado; Sonido.tocar('toque'); pintarMarcador();
-    viajar(x.r, () => {
-      if (!x.suceso) { avisos(x.avisos, seguir); return; }
+    alVolante(x.r, x.avisos, previos => {
+      if (!x.suceso) { avisos(previos, seguir); return; }
       const s = x.suceso;
       escenaSuceso(s); Sonido.tocar(s.tipo);
       if (!album.sucesos.includes(s.id)) { album.sucesos.push(s.id); guardar('album', album); }
-      if (!s.opciones) { tarjeta(s.tipo, s.titulo, s.texto, x.rs, () => avisos(x.avisos, seguir)); return; }
+      if (!s.opciones) { tarjeta(s.tipo, s.titulo, s.texto, x.rs, () => avisos(previos, seguir)); return; }
       abrirPanel(s.titulo, s.texto, s.tipo);
       s.opciones.forEach((op, k) => {
         const puede = !op.e || Motor.puedePagar(estado, op.e);
@@ -156,7 +186,7 @@
           const y = Motor.resolver(estado, k);
           if (!y.r) return;
           estado = y.estado; pintarMarcador(); Sonido.tocar(y.gana === null ? 'toque' : y.gana ? 'bueno' : 'malo');
-          const luego = () => avisos(x.avisos.concat(y.avisos), seguir);
+          const luego = () => avisos(previos.concat(y.avisos), seguir);
           if (y.gana === null) { flotar(y.r); luego(); return; }
           escenaSuceso(s); tarjeta(y.gana ? 'bueno' : 'malo', y.gana ? 'Ha salido bien' : 'Ha salido regular', y.texto, y.r, luego);
         }, '', !puede);
@@ -164,7 +194,7 @@
       medirSuelo();
     });
   }
-  function escenaSuceso(s) { escena(Object.assign({ suceso: s.dibujo || null, avance: AVANCE[estado.fase][estado.tramo + 1] - 0.02, ritmo: 0.4 }, s.cielo ? { cielo: s.cielo } : {})); }
+  function escenaSuceso(s) { escena(Object.assign({ suceso: s.dibujo || null, avance: AVANCE[estado.fase][estado.tramo + 1] - 0.02, ritmo: 0.4 }, estado.tramo === 0 && estado.fase === 'ida' && s.id !== 'rotonda' && s.id !== 'bache' && s.id !== 'rencor' ? { via: 'autovia' } : {}, s.cielo ? { cielo: s.cielo } : {})); }
   function tarjeta(tipo, titulo, texto, r, luego) {
     abrirPanel(titulo, texto, tipo, r ? `<em class="saldo">${fichas(r)}</em>` : '');
     boton('Continuar', () => luego(), 'fuerte'); medirSuelo();
@@ -178,7 +208,7 @@
   function seguir() {
     const x = Motor.avanzar(estado);
     estado = x.estado;
-    if (estado.terminada && estado.motivo === 'semana') { terminar(); return; }
+    if (estado.terminada && estado.motivo === 'semana') { terminar(x.cierre.encargo); return; }
     const despues = () => {
       if (estado.terminada) terminar();
       else if (estado.noche) noche();
@@ -195,6 +225,11 @@
 
   document.addEventListener('keydown', ev => {
     if (telon.classList.contains('on')) return;
+    if (conduciendo) {
+      const k = ev.key.toLowerCase();
+      if (k === 'arrowleft' || k === 'a') Escena.cambiarCarril(-1); else if (k === 'arrowright' || k === 'd') Escena.cambiarCarril(0); else if (k === ' ' || k === 'enter') { ev.preventDefault(); if (!ev.repeat) Escena.cambiarCarril(); }
+      return;
+    }
     if (ev.key === 'Enter' || ev.key === ' ') {
       if (saltar) { ev.preventDefault(); saltar(); return; }
       if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
@@ -224,32 +259,37 @@
       <h1 id="c-tit"><small>Fin del ${DIAS[estado.dia]}</small>En casa a las ${Motor.minutosAHora(n.casa)}</h1>
       <p>${n.texto}</p>
       <div class="fila"><span><small>Fichaje</small><b class="${j.tarde ? 'malo' : 'bueno'}">${Motor.minutosAHora(j.entrada)}</b></span><span><small>Descanso</small><b class="bueno">+${n.descanso}</b></span><span><small>Paciencia</small><b>${Math.round(estado.paciencia)}</b></span><span><small>Gasolina</small><b>${num(estado.gasolina)} L</b></span></div>
-      <p class="parte"><b>Mañana, ${DIAS[estado.dia + 1]}: ${m.titulo.toLowerCase()}.</b> ${m.texto}</p>
-      <p class="titulo-lista">Elige un apaño para el resto de la semana</p>
-      <div class="apanos">${n.ofertas.map(id => APANOS.find(a => a.id === id)).map(a => `<button data-id="${a.id}"><i>${a.icono}</i><span><b>${a.t}</b>${a.d}</span></button>`).join('')}</div>`);
+      ${lineaEncargo(n.encargo)}
+      <p class="titulo-lista">Elige un apaño para toda la semana</p>
+      <div class="apanos">${n.ofertas.map(id => APANOS.find(a => a.id === id)).map(a => `<button data-id="${a.id}"><i>${a.icono}</i><span><b>${a.t}</b>${a.d}</span></button>`).join('')}</div>
+      <p class="nota"><b>Mañana, ${DIAS[estado.dia + 1]}:</b> ${minus(m.titulo)}. ${m.texto}</p>`);
     carta.querySelectorAll('.apanos button').forEach(b => b.addEventListener('click', () => {
       Sonido.tocar('bueno'); estado = Motor.dormir(estado, b.dataset.id); cerrarCarta(); mostrarTramo();
     }));
   }
 
+  const lineaEncargo = x => { const e = ENCARGOS.find(q => q.id === x.id); return `<p class="parte ${x.bien ? 'logrado' : 'fallado'}"><b>${x.bien ? 'Encargo cumplido' : 'Encargo fallado'}: ${minus(e.t)}.</b> ${x.bien ? e.bien + ` <b>+${e.pac} paciencia${e.eur ? ' y +' + e.eur + ' €' : ''}</b>` : e.mal}</p>`; };
+
   function pausa() {
-    if (saltar) return;
+    if (saltar || conduciendo) return;
     Sonido.rodar(0);
     const c = Motor.climaDe(estado), coche = Motor.cocheDe(estado);
     abrirCarta(`
       <h1 id="c-tit"><small>${DIAS[estado.dia]}, ${Motor.hora(estado)}</small>Pausa</h1>
       <p><b>${coche.t}.</b> ${coche.rasgo}.</p><p><b>${c.titulo}.</b> ${c.texto}</p>
+      <p><b>Encargo de hoy: ${minus(Motor.encargoDe(estado).t)}.</b> ${Motor.encargoDe(estado).d}</p>
       <p class="titulo-lista">Tus apaños</p>
       ${estado.apanos.length ? `<ul class="puestos">${listaApanos(estado.apanos)}</ul>` : '<p>Todavía ninguno. Esta noche eliges el primero.</p>'}
-      <div class="botones"><button class="fuerte" id="b-seguir">Seguir</button><button class="claro" id="b-sonido">${Sonido.activo() ? 'Quitar el sonido' : 'Poner el sonido'}</button><button class="claro" id="b-dejar">Abandonar la semana</button></div>`);
+      <div class="botones"><button class="fuerte" id="b-seguir">Seguir</button><button class="claro" id="b-sonido">${Sonido.activo() ? 'Quitar el sonido' : 'Poner el sonido'}</button><button class="claro ancho" id="b-volante">${aMano ? 'Conducir: a mano' : 'Conducir: automático'}</button><button class="claro ancho" id="b-dejar">Abandonar la semana</button></div>`);
     al('#b-seguir', () => { cerrarCarta(); medirSuelo(); Sonido.rodar(0.5, c.cielo === 'lluvia'); });
     al('#b-sonido', b => { b.textContent = Sonido.cambiar() ? 'Quitar el sonido' : 'Poner el sonido'; });
+    al('#b-volante', b => { aMano = !aMano; guardar('volante', aMano); b.textContent = aMano ? 'Conducir: a mano' : 'Conducir: automático'; });
     al('#b-dejar', b => { if (b.dataset.seguro) { guardar('partida', null); portada(); } else { b.dataset.seguro = '1'; b.textContent = 'Pulsa otra vez para abandonar'; } });
   }
   $('#pausa').addEventListener('click', pausa);
 
   /* ---------- informe ---------- */
-  function terminar() {
+  function terminar(encargo) {
     panel.hidden = true; marcador.hidden = ruta.hidden = true; guardar('partida', null); Sonido.rodar(0);
     const inf = Motor.informe(estado), semana = estado.motivo === 'semana';
     album.semanas += 1;
@@ -266,20 +306,23 @@
       <h1 id="c-tit"><small>${semana ? 'Semana terminada' : 'Sin paciencia el ' + DIAS[estado.dia]}</small>${inf.rango.nombre}</h1>
       <p>${inf.rango.texto}</p>
       <div class="puntos"><b>${num(inf.puntos)}</b><span>puntos${record ? (antes ? '<br><em>Nuevo récord. El anterior: ' + num(antes) + '</em>' : '') : '<br>Tu récord: ' + num(album.record)}</span><pre aria-hidden="true">${Motor.cuadritos(estado)}</pre></div>
+      ${encargo ? lineaEncargo(encargo) : ''}
       ${nuevas.length ? `<p class="titulo-lista">${nuevas.length > 1 ? 'Medallas nuevas' : 'Medalla nueva'}</p><ul class="puestos">${nuevas.map(id => MEDALLAS.find(m => m.id === id)).map(m => `<li><i>${m.icono}</i><span><b>${m.t}</b>${m.d}</span></li>`).join('')}</ul>` : ''}
       ${coches.length ? `<p class="destacado"><b>Coche nuevo:</b> ${coches.map(c => c.t.toLowerCase()).join(' y ')}. Lo tienes en la portada.</p>` : ''}
       <p class="titulo-lista">Si todas tus semanas fueran así</p>
       <p class="destacado"><b>${num(inf.horasSemana, 1)} horas</b> al volante por semana son <b>${num(inf.horasAnio)} al año</b>: <b>${num(inf.diasAnio, 1)} días enteros</b> metido en el coche, o ${num(inf.jornadas)} jornadas de trabajo sin cobrar.</p>
+      <details><summary>Ver las cuentas y lo que te ha pasado</summary>
       <table class="cuentas">
         <tr><td>Kilómetros al año</td><td>${num(inf.kmAnio)} km</td></tr>
         <tr><td>Gasolina al año</td><td>${num(inf.eurosAnio)} €</td></tr>
         <tr><td>Cafés al año</td><td>${num(inf.cafesAnio)}</td></tr>
         <tr><td>Días que llegas tarde esta semana</td><td class="${inf.diasTarde ? 'malo' : 'bueno'}">${inf.diasTarde} de ${inf.diasFichados}</td></tr>
+        <tr><td>Encargos cumplidos</td><td>${estado.cumplidos.length} de ${estado.jornadas.filter(j => j.casa).length}</td></tr>
         <tr><td>Paciencia que te queda</td><td class="${inf.paciencia < 25 ? 'malo' : 'bueno'}">${inf.paciencia} / 100</td></tr>
         <tr><td>Dinero que te queda</td><td>${num(inf.eur)} €</td></tr>
       </table>
       ${top.length ? `<p class="titulo-lista">Lo que te ha pasado</p><ul class="lista">${top.map(x => `<li class="${x.s.tipo === 'malo' ? 'mal' : x.s.tipo === 'bueno' ? 'bien' : ''}">${x.s.titulo}<small>${DIAS[x.dia]}</small></li>`).join('')}</ul>` : ''}
-      <p class="nota">Cuenta: tus horas de esta semana por 46 semanas laborables${semana ? '' : ', completando los días que faltaron con el mismo ritmo'}. Sale de tu partida, no de una estadística.</p>
+      <p class="nota">Cuenta: tus horas de esta semana por 46 semanas laborables${semana ? '' : ', completando los días que faltaron con el mismo ritmo'}. Sale de tu partida, no de una estadística.</p></details>
       <div class="botones pegado"><button class="fuerte" id="b-otra">Otra semana</button><button class="claro" id="b-compartir">Compartir</button><button class="claro" id="b-portada">Portada</button></div>`);
     al('#b-otra', () => empezar({ coche: estado.coche }));
     al('#b-portada', portada);
@@ -313,8 +356,7 @@
         <button class="claro" id="b-diaria">Semana del día${marca ? `<small>tu marca: ${num(marca)}</small>` : '<small>igual para todos</small>'}</button>
         <button class="claro" id="b-album">Álbum<small>${album.medallas.length} de ${MEDALLAS.length} medallas</small></button>
       </div>
-      <details><summary>Cómo se juega</summary><ul class="lista">${REGLAS.map(r => `<li>${r}</li>`).join('')}</ul></details>
-      <p class="nota">${PORTADA.pie}</p>`, 'portada');
+      <details><summary>Cómo se juega</summary><ul class="lista">${REGLAS.map(r => `<li>${r}</li>`).join('')}</ul><p class="nota">${PORTADA.pie}</p></details>`, 'portada');
     const pinta = () => {
       const c = COCHES[i], ok = cocheLibre(c);
       $('#coche').innerHTML = `${dibujoCoche(c, ok)}<b>${ok ? c.t : 'Sin desbloquear'}</b><span>${ok ? c.d : c.pista + '.'}</span><em>${c.rasgo}</em>`;

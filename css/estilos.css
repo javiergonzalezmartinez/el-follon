@@ -22,7 +22,7 @@ button:focus-visible { outline:3px solid var(--ambar); outline-offset:2px; }
   position:fixed; z-index:3; top:0; left:0; right:0;
   display:grid; grid-template-columns:1.15fr 1fr .85fr 1.25fr;
   background:var(--noche); color:#fff; border-bottom:4px solid var(--ambar);
-  padding:5px max(8px, calc(50% - 240px)) 7px;
+  padding:3px max(8px, calc(50% - 240px)) 4px;
 }
 .dato { padding:3px 6px 3px 9px; min-height:48px; line-height:1.15; border-left:1px solid #ffffff24; }
 .dato:first-child { border-left:0; }
@@ -35,15 +35,20 @@ button:focus-visible { outline:3px solid var(--ambar); outline-offset:2px; }
 .barra i.bajo { background:var(--naranja); }
 
 /* --- ruta y pausa --- */
-#ruta { position:fixed; z-index:3; left:0; right:0; top:74px; display:flex; align-items:center; gap:12px; padding:0 8px 0 16px; max-width:640px; margin:0 auto; }
+#ruta { position:fixed; z-index:3; left:0; right:0; top:63px; display:flex; align-items:center; gap:12px; padding:0 8px 0 16px; max-width:640px; margin:0 auto; }
 #linea { position:relative; flex:1; height:6px; border-radius:3px; background:#16202ecc; box-shadow:0 0 0 2px #fbf7eeb0; margin-top:-10px; }
-#hecho { position:absolute; top:0; bottom:0; border-radius:3px; background:var(--ambar); transition:left 1.2s, right 1.2s; }
-#cochecito { position:absolute; top:-5px; width:24px; height:13px; margin-left:-12px; border-radius:7px 9px 4px 4px; background:var(--naranja); border:2px solid #fff; transition:left 1.2s; }
+#hecho { position:absolute; top:0; bottom:0; border-radius:3px; background:var(--ambar); transition:left var(--viaje, 1.2s) linear, right var(--viaje, 1.2s) linear; }
+#cochecito { position:absolute; top:-5px; width:24px; height:13px; margin-left:-12px; border-radius:7px 9px 4px 4px; background:var(--naranja); border:2px solid #fff; transition:left var(--viaje, 1.2s) linear; }
 #cochecito.vuelve { border-radius:9px 7px 4px 4px; }
 .cabo { position:absolute; top:11px; left:0; font:800 12px/1 'Nunito Sans', sans-serif; color:#fff; text-shadow:0 1px 3px #000c, 0 0 2px #000c; }
 .cabo:last-child { left:auto; right:0; }
 #pausa { flex:none; width:44px; height:44px; border-radius:50%; background:var(--noche); display:flex; align-items:center; justify-content:center; gap:5px; }
 #pausa i { width:5px; height:16px; border-radius:2px; background:#fff; }
+
+#volante { position:fixed; z-index:5; left:0; right:0; top:120px; bottom:0; touch-action:manipulation; cursor:pointer; }
+#v-aviso { position:absolute; left:50%; top:28%; transform:translateX(-50%); width:max-content; max-width:90%; text-align:center; color:#fff; font-size:16px; text-shadow:0 2px 8px #000c, 0 0 3px #000; }
+#v-aviso b { display:block; font-size:25px; line-height:1.15; } #v-aviso .malo { font-size:34px; color:#ffd34d; }
+#v-saltar { position:absolute; right:8px; top:52px; min-height:44px; padding:0 18px; border-radius:22px; background:#0b1420b0; color:#fff; font-size:15px; }
 
 /* --- numeritos del viaje --- */
 #flotantes { position:fixed; z-index:4; left:0; right:0; top:46%; display:flex; flex-direction:column; align-items:center; gap:6px; pointer-events:none; }
@@ -62,32 +67,33 @@ button:focus-visible { outline:3px solid var(--ambar); outline-offset:2px; }
 #panel.fuera { transform:translateY(105%); }
 @keyframes sube { from { transform:translateY(30px); opacity:0; } }
 .panel-cab {
-  display:flex; align-items:center; justify-content:space-between; gap:10px; flex:none; min-height:54px;
+  display:flex; align-items:center; justify-content:space-between; gap:10px; flex:none; min-height:48px;
   background:var(--noche); color:#fff; border-radius:22px 22px 0 0;
-  padding:10px 18px 11px;
+  padding:5px 18px;
 }
-.panel-cab h2 { font-size:21px; font-weight:800; line-height:1.15; }
+.panel-cab h2 { font-size:20px; font-weight:800; line-height:1.15; }
 #panel.malo .panel-cab { background:#a82c1f; } #panel.bueno .panel-cab { background:var(--verde); } #panel.neutro .panel-cab { background:var(--azul); }
 #repostar { flex:none; margin:-3px -8px -4px 0; padding:4px 12px; min-height:44px; border-radius:12px; background:#ffffff1f; color:#fff; line-height:1.1; text-align:right; }
 #repostar b { display:block; font-size:15px; } #repostar small { font:600 12px/1.2 'Nunito Sans', sans-serif; color:#d3dee6; }
 #repostar.urge { background:var(--ambar); color:var(--tinta); } #repostar.urge small { color:var(--tinta); }
 #p-cuerpo { overflow-y:auto; touch-action:pan-y; overscroll-behavior:contain; }
 .parte { display:block; margin-top:8px; padding:7px 11px; border-radius:10px; background:#e3edf6; color:#23405c !important; font-size:14px !important; line-height:1.35 !important; }
+.encargo, .logrado { background:#fff0c2; color:#5a4300 !important; } .logrado { background:#d8f0e4; color:#0f4f3a !important; } .fallado { background:#f8ddd8; color:#7a2216 !important; }
 .saldo { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
 .saldo i { padding:4px 12px; border-radius:20px; background:#fff; border:2px solid var(--raya); font:800 15px/1.3 'Nunito Sans', sans-serif; }
 .saldo .bueno { color:var(--verde); } .saldo .malo { color:var(--naranja-texto); }
-#p-texto { font-size:15px; line-height:1.4; color:#40525f; padding:12px 18px 4px; }
-#p-opciones { padding:8px 14px 16px; display:flex; flex-direction:column; gap:9px; }
+#p-texto { font-size:15px; line-height:1.35; color:#40525f; padding:9px 18px 1px; }
+#p-opciones { padding:7px 12px 12px; display:flex; flex-direction:column; gap:7px; }
 
 .op {
   display:block; width:100%; text-align:left; background:#fff;
-  border:2px solid var(--raya); border-radius:16px; padding:11px 14px 12px;
-  min-height:62px; transition:transform .08s, border-color .15s;
+  border:2px solid var(--raya); border-radius:14px; padding:6px 13px 7px;
+  min-height:58px; transition:transform .08s, border-color .15s;
 }
 .op:active { transform:scale(.985); border-color:var(--ambar); }
-.op b { display:block; font-size:18px; line-height:1.15; }
-.op span { display:block; font:400 14px/1.35 'Nunito Sans', sans-serif; color:var(--suave); margin-top:2px; }
-.op em { display:block; font-style:normal; font:800 13px/1.2 'Nunito Sans', sans-serif; margin-top:6px; letter-spacing:.2px; }
+.op b { display:block; font-size:17px; line-height:1.15; }
+.op span { display:block; font:400 14px/1.25 'Nunito Sans', sans-serif; color:var(--suave); margin-top:1px; }
+.op em { display:block; font-style:normal; font:800 13px/1.2 'Nunito Sans', sans-serif; margin-top:3px; letter-spacing:.1px; }
 .op em i { font-style:normal; display:inline-block; margin:1px 11px 0 0; } .op em .riesgo { color:#8a5a00; }
 @media (hover:hover) { .op:not(:disabled):hover { border-color:var(--ambar); } }
 .op em .bueno { color:var(--verde); } .op em .malo { color:var(--naranja-texto); } .op em .neutro { color:var(--suave); }
@@ -126,7 +132,7 @@ button:focus-visible { outline:3px solid var(--ambar); outline-offset:2px; }
 /* garaje */
 .garaje { display:grid; grid-template-columns:44px 1fr 44px; align-items:center; margin-top:14px; background:#fff; border:2px solid var(--raya); border-radius:18px; }
 .garaje > button { height:100%; min-height:64px; font-size:34px; color:var(--suave); }
-#coche { text-align:center; padding:8px 0 11px; min-height:176px; }
+#coche { text-align:center; padding:6px 0 9px; min-height:158px; }
 #coche svg { display:block; height:62px; margin:0 auto 2px; }
 #coche b { display:block; font-size:19px; line-height:1.2; } #coche span { display:block; font-size:14px; line-height:1.3; color:#40525f; }
 #coche em { display:block; margin-top:4px; font:800 13px/1.3 'Nunito Sans', sans-serif; color:var(--verde); }
@@ -164,7 +170,7 @@ button:focus-visible { outline:3px solid var(--ambar); outline-offset:2px; }
 .lista li::before { content:''; position:absolute; left:2px; top:12px; width:8px; height:8px; border-radius:50%; background:var(--ambar); }
 .lista li.bien::before { background:var(--verde); } .lista li.mal::before { background:var(--naranja); }
 #tostada {
-  position:fixed; z-index:8; left:50%; top:128px; transform:translate(-50%, -10px);
+  position:fixed; z-index:8; left:50%; top:112px; transform:translate(-50%, -10px);
   width:max-content; max-width:calc(100vw - 28px); padding:8px 16px; border-radius:12px;
   background:var(--azul); color:#fff; font:700 14px/1.3 'Nunito Sans', sans-serif;
   opacity:0; transition:opacity .25s, transform .25s; pointer-events:none; text-align:center;
@@ -176,7 +182,7 @@ button:focus-visible { outline:3px solid var(--ambar); outline-offset:2px; }
 @media (min-width:900px), (orientation:landscape) and (max-height:520px) {
   :root { --lado:clamp(320px, 38vw, 460px); }
   #viaje { width:calc(100% - var(--lado)); }
-  #marcador, #ruta, #flotantes { right:var(--lado); }
+  #marcador, #ruta, #flotantes, #volante { right:var(--lado); }
   #marcador { padding-left:max(8px, calc((100vw - var(--lado) - 640px) / 2)); padding-right:max(8px, calc((100vw - var(--lado) - 640px) / 2)); }
   #panel, #telon { left:auto; right:0; top:0; bottom:0; width:var(--lado); max-height:none; border-radius:0; background:var(--cal); }
   #panel.fuera { transform:none; } #panel.fuera #p-cuerpo { opacity:.35; }
@@ -186,7 +192,7 @@ button:focus-visible { outline:3px solid var(--ambar); outline-offset:2px; }
   #tostada { left:calc((100% - var(--lado)) / 2); }
 }
 @media (orientation:landscape) and (max-height:520px) {
-  #ruta { top:66px; } .panel-cab { min-height:52px; }
+  #ruta { top:60px; } .panel-cab { min-height:52px; }
 }
 @media (max-width:370px) { .dato b { font-size:17px; } .dato { padding-left:6px; } .op { padding:9px 12px; } .op b { font-size:17px; } }
 @media (prefers-reduced-motion:reduce) { *, *::before { animation-duration:.01ms !important; transition-duration:.01ms !important; } }

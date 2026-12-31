@@ -2,7 +2,7 @@
    Todo el azar sale de la semilla de la partida y del momento de la semana, así que
    la misma semilla con las mismas decisiones da siempre la misma semana. */
 
-const VERSION = 2;
+const VERSION = 3;
 const KM_TRAMO = { ida: [55, 50, 15], vuelta: [0, 25, 95] };
 const MIN_TRAMO = { ida: [35, 34, 30], vuelta: [0, 32, 67] }; // 99 minutos por trayecto
 const CONSUMO = 0.055;         // litros por kilómetro
@@ -13,7 +13,7 @@ const SALIDA_IDA = 7 * 60;
 const SALIDA_VUELTA = 18 * 60;
 const LIMITE_IDA = 9 * 60;
 const KM_SEMANA = 1200;
-const CANSANCIO = [0, 1, 2, 2, 3];   // paciencia de más que cuesta cada decisión según el día
+const CANSANCIO = [1, 2, 2, 3, 4];   // paciencia de más que cuesta cada decisión según el día
 const SEMANAS_ANIO = 46;       // semanas laborables, con vacaciones y fiestas
 
 /* ---------- azar con semilla ---------- */
@@ -57,17 +57,21 @@ function nuevaPartida(op) {
     const posibles = d === 0 ? [CLIMAS[0]] : CLIMAS.filter(c => (!c.dias || c.dias.includes(d)) && (c.id === 'normal' || !climas.includes(c.id)));
     climas.push(porPeso(posibles, rnd).id);
   }
+  const encargos = barajar(ENCARGOS.map(x => x.id), rnd).slice(0, 5);
   const e = {
     version: VERSION, semilla, diaria: op.diaria || null, coche: coche.id,
     orden, climas, dia: 0, fase: 'ida', tramo: 0, reloj: SALIDA_IDA,
     paciencia: 100, gasolina: coche.gasolina, eur: coche.eur,
     minutos: 0, km: 0, litros: 0, cafes: 0, diasTarde: 0, vidas: 0,
-    apanos: [], sucesos: [], decisiones: 0, jornadas: [], apuestas: 0, secos: 0, perro: false,
+    apanos: [], sucesos: [], decisiones: 0, jornadas: [], apuestas: 0, secos: 0, marcas: [],
+    encargos, cumplidos: [], frenazos: 0, conducidos: 0, hoy: hoyNuevo(100),
     repostado: false, pendiente: null, noche: null, terminada: false, motivo: null
   };
   return e;
 }
 
+function hoyNuevo(paciencia) { return { paciencia, cafes: 0, gasto: 0, conducido: null }; }
+function encargoDe(e) { return ENCARGOS.find(x => x.id === e.encargos[Math.min(e.dia, 4)]); }
 function copia(e) { return JSON.parse(JSON.stringify(e)); }
 function cocheDe(e) { return COCHES.find(c => c.id === e.coche) || COCHES[0]; }
 function idTramo(e) { return RUTA[e.fase][e.tramo]; }
@@ -118,7 +122,8 @@ function aplicar(e, r, conduciendo) {
   e.gasolina = Math.min(cocheDe(e).deposito, e.gasolina + r.gas);
   if (r.gas < 0) e.litros -= r.gas;
   e.eur = Math.max(0, redondear(e.eur + r.eur, 2));
-  e.cafes += r.cafe;
+  e.cafes += r.cafe; e.hoy.cafes += r.cafe;
+  if (r.eur < 0) e.hoy.gasto -= r.eur;
 }
 
 /* Límites, garrafa, grúa y San Cristóbal. Devuelve los avisos que haya que enseñar. */
@@ -148,7 +153,7 @@ function ajustar(e) {
 function sucesosPosibles(e) {
   const id = idTramo(e), clima = climaDe(e).id, vistos = e.sucesos.map(s => s.id);
   return SUCESOS.filter(s => (!s.en || s.en.includes(id)) && (!s.dias || s.dias.includes(e.dia)) &&
-    (!s.clima || s.clima.includes(clima)) && !vistos.includes(s.id));
+    (!s.clima || s.clima.includes(clima)) && (!s.si || e.marcas.includes(s.si)) && !vistos.includes(s.id));
 }
 
 function puedePagar(e, ef) { return !(ef.eur < 0) || e.eur + ef.eur >= 0; }
@@ -165,6 +170,7 @@ function elegir(estado, indice, azar) {
 
   e.decisiones += 1;
   e.km += KM_TRAMO[e.fase][e.tramo];
+  if (op.marca && !e.marcas.includes(op.marca)) e.marcas.push(op.marca);
   aplicar(e, r, true);
   e.reloj += MIN_TRAMO[e.fase][e.tramo];
   e.minutos += MIN_TRAMO[e.fase][e.tramo];
@@ -194,7 +200,7 @@ function resolver(estado, indice, azar) {
     ef = lado.e; texto = lado.texto;
     if (gana) e.apuestas += 1;
   }
-  if (s.id === 'perro' && indice === 0) e.perro = true;
+  if (op.marca && !e.marcas.includes(op.marca)) e.marcas.push(op.marca);
   const r = efectoSuceso(e, ef, gana ? 'bueno' : s.tipo);
   aplicar(e, r, true);
   e.pendiente = null;
@@ -212,9 +218,38 @@ function repostar(estado) {
   if (!p.puede) return e;
   e.gasolina += p.litros;
   e.eur = Math.max(0, redondear(e.eur - p.coste, 2));
+  e.hoy.gasto += p.coste;
   e.reloj += p.min;
   e.repostado = true;
   return e;
+}
+
+/* Los dos tramos largos se conducen a mano: menos frenazos, más se gana. */
+function seConduce(e) { return ['a5', 'casa'].includes(idTramo(e)); }
+function conducir(estado, frenazos) {
+  const e = copia(estado), clave = e.fase + e.dia;
+  if (!seConduce(e) || e.hoy.conducido === clave) return { estado: e, r: null, avisos: [] };
+  const [min, pac] = frenazos <= 0 ? [-4, 2] : frenazos === 1 ? [-1, 0] : frenazos === 2 ? [2, -2] : [5, -4];
+  const r = { min, sal: 0, pac, gas: 0, eur: 0, cafe: 0 };
+  e.hoy.conducido = clave; e.conducidos += 1; e.frenazos += frenazos;
+  aplicar(e, r, true);
+  return { estado: e, r, avisos: ajustar(e) };
+}
+
+const CUMPLIDO = {
+  obra: (e, j) => j.casa < 19 * 60 + 50,
+  central: (e, j) => j.entrada < 8 * 60 + 45,
+  ahorro: e => e.hoy.gasto === 0,
+  suegros: (e, j) => j.casa > 20 * 60 + 15,
+  cata: e => e.hoy.cafes >= 1,
+  calma: e => e.paciencia >= e.hoy.paciencia - 15,
+  pan: (e, j) => j.casa < 20 * 60 + 20
+};
+/* Cierra el encargo del día al llegar a casa */
+function cerrarEncargo(e) {
+  const x = encargoDe(e), bien = CUMPLIDO[x.id](e, e.jornadas[e.dia]);
+  if (bien) { e.cumplidos.push(x.id); e.paciencia = Math.min(100, e.paciencia + x.pac); e.eur = redondear(e.eur + x.eur, 2); }
+  return { id: x.id, bien };
 }
 
 /* Pasa al siguiente tramo. Al volver a casa deja preparada la noche. */
@@ -248,12 +283,13 @@ function avanzar(estado) {
   }
 
   e.jornadas[e.dia].casa = e.reloj;
-  if (e.dia === 4) { e.terminada = true; e.motivo = 'semana'; cierre.tipo = 'fin'; return { estado: e, cierre }; }
+  const encargo = cerrarEncargo(e);
+  if (e.dia === 4) { e.terminada = true; e.motivo = 'semana'; cierre.tipo = 'fin'; cierre.encargo = encargo; return { estado: e, cierre }; }
   const n = NOCHES.find(x => e.reloj < x.antes);
   const descanso = n.pac + modificadores(e).noche;
   e.paciencia = Math.min(100, e.paciencia + descanso);
   const libres = APANOS.filter(a => !e.apanos.includes(a.id)).map(a => a.id);
-  e.noche = { casa: e.reloj, descanso, texto: n.texto, ofertas: barajar(libres, momento(e, 'noche')).slice(0, 3) };
+  e.noche = { encargo, casa: e.reloj, descanso, texto: n.texto, ofertas: barajar(libres, momento(e, 'noche')).slice(0, 3) };
   cierre.tipo = 'noche';
   return { estado: e, cierre };
 }
@@ -272,6 +308,7 @@ function dormir(estado, idApano) {
   e.dia += 1; e.fase = 'ida'; e.tramo = 0; e.reloj = SALIDA_IDA; e.repostado = false;
   e.paciencia = Math.max(1, Math.min(100, e.paciencia + m.diaPac));
   e.eur = redondear(e.eur + m.diaEur, 2);
+  e.hoy = hoyNuevo(e.paciencia);
   return e;
 }
 
@@ -286,7 +323,7 @@ function redondear(n, d) { const f = Math.pow(10, d || 0); return Math.round(n *
 function puntos(e) {
   const enHora = e.jornadas.filter(j => !j.tarde).length;
   const cenas = e.jornadas.filter(j => j.casa && j.casa < NOCHES[0].antes).length;
-  return Math.round(e.paciencia * 5 + enHora * 50 + cenas * 30 + Math.min(100, e.eur) + e.decisiones * 5);
+  return Math.round(e.paciencia * 5 + enHora * 50 + cenas * 30 + e.cumplidos.length * 40 + Math.min(100, e.eur) + e.decisiones * 5);
 }
 
 /* Convierte la semana jugada en el informe anual. Si se corta, se extrapola por kilómetros. */
@@ -317,8 +354,10 @@ const CONDICIONES = {
   apostador: e => e.apuestas >= 2,
   filo: e => e.motivo === 'semana' && e.paciencia <= 10,
   cena: e => e.jornadas.filter(j => j.casa && j.casa < NOCHES[0].antes).length >= 3,
-  perro: e => e.perro,
+  perro: e => e.marcas.includes('perro'),
   milagro: e => e.motivo === 'semana' && e.vidas > 0,
+  volante: e => e.conducidos >= 8 && e.frenazos <= 3,
+  recados: e => e.cumplidos.length >= 4,
   diaria: e => e.motivo === 'semana' && !!e.diaria,
   veterano: (e, semanas) => semanas >= 10
 };
@@ -337,7 +376,7 @@ function cuadritos(e) {
 }
 
 const Motor = {
-  VERSION, nuevaPartida, elegir, resolver, repostar, parada, avanzar, dormir, informe, medallas, cuadritos, hora, minutosAHora,
+  VERSION, conducir, seConduce, encargoDe, nuevaPartida, elegir, resolver, repostar, parada, avanzar, dormir, informe, medallas, cuadritos, hora, minutosAHora,
   efectoSuceso, tramoActual, idTramo, climaDe, cocheDe, sucesoPendiente, efectoOpcion, puedePagar, modificadores, sucesosPosibles, LIMITE_IDA, KM_TRAMO
 };
 

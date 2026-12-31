@@ -9,7 +9,7 @@ for (const f of ['js/datos.js', 'js/motor.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ctx, { filename: f });
 }
 const M = ctx.module.exports;
-const D = vm.runInContext('({SITUACIONES,SUCESOS,CLIMAS,APANOS,COCHES,MEDALLAS,RUTA,CONDICIONES,MIN_TRAMO,KM_TRAMO})', ctx);
+const D = vm.runInContext('({SITUACIONES,SUCESOS,CLIMAS,APANOS,COCHES,MEDALLAS,RUTA,CONDICIONES,CUMPLIDO,ENCARGOS,MIN_TRAMO,KM_TRAMO})', ctx);
 
 const nunca = () => 0.999;   // nunca salta un suceso
 const siempre = () => 0;     // siempre salta el primero
@@ -158,6 +158,35 @@ test('la misma semilla da la misma semana', () => {
   const b = jugar(M.nuevaPartida({ semilla: '2026-12-31' }), e => e.tramo, {});
   assert.deepStrictEqual(a, b);
   assert.notDeepStrictEqual(M.nuevaPartida({ semilla: 'x' }).orden, M.nuevaPartida({ semilla: 'y' }).orden);
+});
+
+test('conducir premia ir limpio, castiga los frenazos y cuenta una vez por trayecto', () => {
+  const e = { ...nueva(), tramo: 1, paciencia: 50 };
+  const bien = M.conducir(e, 0), mal = M.conducir(e, 5);
+  assert.ok(bien.estado.reloj < e.reloj && bien.estado.paciencia > 50);
+  assert.ok(mal.estado.reloj > e.reloj && mal.estado.paciencia < 50);
+  assert.strictEqual(M.conducir(bien.estado, 0).r, null);
+  assert.strictEqual(M.conducir({ ...e, tramo: 0 }, 0).r, null);
+});
+
+test('hay un encargo distinto cada día y todos se pueden cumplir y fallar', () => {
+  const vistos = {};
+  for (const x of D.ENCARGOS) { assert.strictEqual(typeof D.CUMPLIDO[x.id], 'function'); vistos[x.id] = { bien: 0, mal: 0 }; }
+  for (let n = 0; n < 200; n++) {
+    let e = M.nuevaPartida({ semilla: 'e' + n });
+    assert.strictEqual(new Set(e.encargos).size, 5);
+    e = jugar(e, x => (n + x.dia + x.tramo) % 3, { antes: x => ({ ...repostaSiHaceFalta(x), paciencia: Math.max(40, x.paciencia) }) });
+    e.encargos.slice(0, e.jornadas.filter(j => j.casa).length).forEach(id => vistos[id][e.cumplidos.includes(id) ? 'bien' : 'mal']++);
+  }
+  for (const id in vistos) assert.ok(vistos[id].bien > 0 && vistos[id].mal > 0, id + ' ' + JSON.stringify(vistos[id]));
+});
+
+test('los sucesos que vuelven solo salen si antes hiciste algo', () => {
+  const e = nueva();
+  assert.ok(!M.sucesosPosibles(e).some(s => s.si));
+  assert.ok(M.sucesosPosibles({ ...e, marcas: ['vecino'] }).some(s => s.id === 'favor'));
+  const marcas = [...Object.values(D.SITUACIONES).flat(), ...D.SUCESOS].flatMap(s => s.opciones || []).map(o => o.marca);
+  for (const s of D.SUCESOS) if (s.si) assert.ok(marcas.includes(s.si), s.id);
 });
 
 test('la dificultad: pensar compensa, y nadie lo tiene regalado', () => {
